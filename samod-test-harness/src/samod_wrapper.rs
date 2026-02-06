@@ -7,7 +7,7 @@ use automerge::Automerge;
 use rand::SeedableRng;
 use samod_core::{
     CommandId, CommandResult, ConnectionId, DialerId, DocSearch, DocumentActorId, DocumentChanged,
-    DocumentId, ListenerId, PeerId, StorageId, StorageKey, UnixTimestamp,
+    DocumentId, DocumentPersisted, ListenerId, PeerId, StorageId, StorageKey, UnixTimestamp,
     actors::{
         DocumentActor, DocumentError,
         hub::{
@@ -568,6 +568,13 @@ impl SamodWrapper {
             .get_mut(&actor_id)
             .unwrap()
             .pop_doc_changed()
+    }
+
+    pub fn pop_doc_persisted(&mut self, actor_id: DocumentActorId) -> Vec<DocumentPersisted> {
+        self.document_actors
+            .get_mut(&actor_id)
+            .unwrap()
+            .pop_doc_persisted()
     }
 
     pub fn stop(&mut self) {

@@ -4,8 +4,8 @@ use std::sync::Arc;
 use automerge::{Automerge, ReadDoc};
 use futures::{Stream, channel::mpsc};
 use samod_core::{
-    ConnectionId, DocumentActorId, DocumentChanged, DocumentId, PeerId, SyncDirection,
-    SyncMessageStat, UnixTimestamp,
+    ConnectionId, DocumentActorId, DocumentChanged, DocumentId, DocumentPersisted, PeerId,
+    SyncDirection, SyncMessageStat, UnixTimestamp,
     actors::{
         DocToHubMsg,
         document::{DocActorResult, DocumentActor, WithDocResult},
@@ -27,6 +27,7 @@ pub(crate) struct DocActorInner {
     tx_io: UnboundedSender<io_loop::IoLoopTask>,
     ephemera_listeners: Vec<mpsc::UnboundedSender<Vec<u8>>>,
     change_listeners: Vec<mpsc::UnboundedSender<DocumentChanged>>,
+    persisted_listeners: Vec<mpsc::UnboundedSender<DocumentPersisted>>,
     peer_state_change_listeners: Vec<mpsc::UnboundedSender<HashMap<ConnectionId, PeerDocState>>>,
     actor: DocumentActor,
     /// The set of peers who are connected to this document as of the last [`DocAtorResult`]
@@ -50,6 +51,7 @@ impl DocActorInner {
             tx_io,
             ephemera_listeners: Vec::new(),
             change_listeners: Vec::new(),
+            persisted_listeners: Vec::new(),
             peer_state_change_listeners: Vec::new(),
             actor,
             last_observed_peers: HashSet::new(),
@@ -87,6 +89,14 @@ impl DocActorInner {
         rx
     }
 
+    pub(crate) fn create_persisted_listener(
+        &mut self,
+    ) -> mpsc::UnboundedReceiver<DocumentPersisted> {
+        let (tx, rx) = mpsc::unbounded();
+        self.persisted_listeners.push(tx);
+        rx
+    }
+
     pub(crate) fn broadcast_ephemeral_message(&mut self, message: Vec<u8>) {
         let result = self.actor.broadcast(UnixTimestamp::now(), message);
         self.handle_results(result);
@@ -98,6 +108,7 @@ impl DocActorInner {
             outgoing_messages,
             ephemeral_messages,
             change_events,
+            persisted_events,
             stopped,
             peer_state_changes,
             sync_message_stats,
@@ -186,6 +197,17 @@ impl DocActorInner {
             self.change_listeners.retain_mut(|listener| {
                 for change in &change_events {
                     if listener.unbounded_send(change.clone()).is_err() {
+                        return false;
+                    }
+                }
+                true
+            });
+        }
+
+        if !persisted_events.is_empty() {
+            self.persisted_listeners.retain_mut(|listener| {
+                for event in &persisted_events {
+                    if listener.unbounded_send(event.clone()).is_err() {
                         return false;
                     }
                 }

@@ -5,7 +5,7 @@ use std::{
 
 use automerge::{Automerge, ReadDoc};
 use futures::{Stream, StreamExt, channel::oneshot};
-use samod_core::{AutomergeUrl, DocumentChanged, DocumentId};
+use samod_core::{AutomergeUrl, DocumentChanged, DocumentId, DocumentPersisted};
 
 use crate::{
     ConnectionId, Stopped, actor_task::ActorTask, doc_actor_inner::DocActorInner,
@@ -150,6 +150,11 @@ impl DocHandle {
     /// Listen for changes to the document
     pub fn changes(&self) -> impl Stream<Item = DocumentChanged> + 'static {
         self.inner.lock().unwrap().create_change_listener()
+    }
+
+    /// Listen for changes to the document being written to storage
+    pub fn persisted(&self) -> impl Stream<Item = DocumentPersisted> + 'static {
+        self.inner.lock().unwrap().create_persisted_listener()
     }
 
     /// Send an ephemeral message which will be broadcast to all other peers who have this document open

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use automerge::Automerge;
 use samod_core::{
     CommandId, ConnectionId, DialerId, DocSearch, DocumentActorId, DocumentChanged, DocumentId,
-    PeerId, StorageId,
+    DocumentPersisted, PeerId, StorageId,
     actors::{DocumentError, hub::HubEvent},
     network::{ConnectionEvent, ConnectionInfo, DialerConfig, PeerDocState},
 };
@@ -231,6 +231,10 @@ impl SamodRef<'_> {
 
     pub fn pop_doc_changed(&mut self, actor_id: DocumentActorId) -> Vec<DocumentChanged> {
         self.wrapper().pop_doc_changed(actor_id)
+    }
+
+    pub fn pop_doc_persisted(&mut self, actor_id: DocumentActorId) -> Vec<DocumentPersisted> {
+        self.wrapper().pop_doc_persisted(actor_id)
     }
 
     pub fn stop(&mut self) {

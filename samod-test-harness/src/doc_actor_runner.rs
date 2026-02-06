@@ -2,7 +2,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use automerge::Automerge;
 use samod_core::{
-    ConnectionId, DocumentActorId, DocumentChanged, DocumentId, PeerId, UnixTimestamp,
+    ConnectionId, DocumentActorId, DocumentChanged, DocumentId, DocumentPersisted, PeerId,
+    UnixTimestamp,
     actors::{
         DocToHubMsg, HubToDocMsg,
         document::{
@@ -27,6 +28,7 @@ pub(crate) struct DocActorRunner {
     doc_changed: Vec<DocumentChanged>,
     peer_doc_state_changes: Vec<HashMap<ConnectionId, PeerDocState>>,
     pending_storage_tasks: HashSet<IoTaskId>,
+    doc_persisted: Vec<DocumentPersisted>,
 }
 
 impl DocActorRunner {
@@ -44,6 +46,7 @@ impl DocActorRunner {
             doc_changed: Vec::new(),
             peer_doc_state_changes: Vec::new(),
             pending_storage_tasks: HashSet::new(),
+            doc_persisted: Vec::new(),
         };
         runner.enqueue_events(results);
         runner
@@ -126,6 +129,7 @@ impl DocActorRunner {
             peer_state_changes,
             sync_message_stats: _,
             pending_sync_messages: _,
+            persisted_events,
         } = result;
         for task in io_tasks {
             self.inbox.push_back(ActorEvent::Io(task));
@@ -138,6 +142,7 @@ impl DocActorRunner {
         if !peer_state_changes.is_empty() {
             self.peer_doc_state_changes.push(peer_state_changes);
         }
+        self.doc_persisted.extend(persisted_events);
     }
 
     pub fn with_document<F, R>(&mut self, now: UnixTimestamp, f: F) -> Result<R, DocumentError>
@@ -179,6 +184,10 @@ impl DocActorRunner {
 
     pub(crate) fn pop_doc_changed(&mut self) -> Vec<DocumentChanged> {
         std::mem::take(&mut self.doc_changed)
+    }
+
+    pub(crate) fn pop_doc_persisted(&mut self) -> Vec<DocumentPersisted> {
+        std::mem::take(&mut self.doc_persisted)
     }
 
     pub(crate) fn is_stopped(&self) -> bool {
