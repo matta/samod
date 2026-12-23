@@ -1,12 +1,13 @@
 #[cfg(test)]
 mod tests;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use automerge::{
     Automerge, AutomergeError,
     sync::{self, SyncDoc},
 };
+use web_time::Instant;
 
 use crate::actors::messages::SyncMessage;
 use crate::{ConnectionId, PeerId, ShareConfig, UnixTimestamp, network::PeerDocState};

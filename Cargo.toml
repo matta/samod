@@ -5,3 +5,4 @@ members = [ "samod","samod-core", "samod-test-harness"]
 
 [workspace.dependencies]
 automerge = "0.12.0"
+web-time = "1.1.0"

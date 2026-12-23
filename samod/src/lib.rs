@@ -1004,7 +1004,7 @@ impl Inner {
             tracing::trace!("ignoring event on stopped hub");
             return;
         }
-        let hub_start = std::time::Instant::now();
+        let hub_start = web_time::Instant::now();
         let now = UnixTimestamp::now();
         let HubResults {
             new_tasks,

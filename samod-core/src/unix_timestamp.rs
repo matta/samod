@@ -1,7 +1,10 @@
 use std::{
     ops::{Add, AddAssign, Sub},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::Duration,
 };
+
+// `std::time` clocks panic on wasm32-unknown-unknown.
+use web_time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct UnixTimestamp {
